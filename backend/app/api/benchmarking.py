@@ -15,16 +15,16 @@ from app.services.profiler import ProfilingError, profile_loaded_model
 router = APIRouter(prefix="/benchmarking", tags=["benchmarking"])
 
 
-@router.get("/{model_id}", response_model=ProfileResponse)
-def get_stored_profile(model_id: int) -> ProfileResponse:
-    """Return the latest stored performance profile for a model."""
+@router.get("/{model_id}", response_model=ProfileResponse | None)
+def get_stored_profile(model_id: int) -> ProfileResponse | None:
+    """Return the latest stored performance profile for a model, or null if not yet profiled."""
     record = get_model_by_id(model_id, include_analysis=False)
     if record is None:
         raise HTTPException(status_code=404, detail="Model not found.")
 
     profile = get_model_profile(model_id)
     if profile is None:
-        raise HTTPException(status_code=404, detail="No performance profile recorded yet for this model.")
+        return None
     return ProfileResponse(**profile)
 
 

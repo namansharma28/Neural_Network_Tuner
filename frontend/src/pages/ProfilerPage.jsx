@@ -21,6 +21,8 @@ function formatLargeNumber(num) {
 
 export default function ProfilerPage({ models, selectedModelId, onSelectModel }) {
   const activeId = selectedModelId || models[0]?.id || null
+  const activeModel = models.find((m) => m.id === activeId) || null
+  const isRawStateDict = activeModel?.architecture === 'state_dict (unspecified)'
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState(false)
@@ -194,6 +196,14 @@ export default function ProfilerPage({ models, selectedModelId, onSelectModel })
           </div>
         </div>
 
+        {isRawStateDict && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+            This model was uploaded as a raw <code>state_dict</code> without an architecture. Open{' '}
+            <strong>Model Analyzer</strong>, select the matching architecture, and click{' '}
+            <strong>Re-analyze</strong> before benchmarking.
+          </div>
+        )}
+
         {error && (
           <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
             {error}
@@ -203,8 +213,8 @@ export default function ProfilerPage({ models, selectedModelId, onSelectModel })
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={running}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            disabled={running || isRawStateDict}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Play className="h-4 w-4" />
             {running ? 'Benchmarking...' : 'Run Benchmark'}
