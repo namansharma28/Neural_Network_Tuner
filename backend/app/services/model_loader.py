@@ -100,6 +100,18 @@ SUPPORTED_ARCHITECTURES: dict[str, ArchitectureSpec] = {
         builder=lambda: tv_models.vgg16(weights=None),
         input_shape=(1, 3, 224, 224),
     ),
+    "shufflenet_v2_x0_5": ArchitectureSpec(
+        key="shufflenet_v2_x0_5",
+        label="ShuffleNetV2 x0.5 (ImageNet 224x224)",
+        builder=lambda: tv_models.shufflenet_v2_x0_5(weights=None),
+        input_shape=(1, 3, 224, 224),
+    ),
+    "shufflenet_v2_x1_0": ArchitectureSpec(
+        key="shufflenet_v2_x1_0",
+        label="ShuffleNetV2 x1.0 (ImageNet 224x224)",
+        builder=lambda: tv_models.shufflenet_v2_x1_0(weights=None),
+        input_shape=(1, 3, 224, 224),
+    ),
     "simple_cnn": ArchitectureSpec(
         key="simple_cnn",
         label="SimpleCNN (3x32x32, 10 classes)",
@@ -185,6 +197,20 @@ def load_pytorch_model(file_path: Path, architecture: str | None = None) -> Load
         except ModelLoadError:
             raise
         except Exception as exc:
+            # If the file is actually a TorchScript archive, load it via jit.load and
+            # attach the selected architecture's expected input_shape.
+            try:
+                scripted = torch.jit.load(str(file_path), map_location="cpu")
+                scripted.eval()
+                return LoadedModelResult(
+                    module=scripted,
+                    state_dict=None,
+                    load_mode="torchscript",
+                    architecture=spec.key,
+                    input_shape=spec.input_shape,
+                )
+            except Exception:
+                pass
             sample_keys = ", ".join(list(state_dict.keys())[:4]) if "state_dict" in locals() else ""
             hint = f" (uploaded keys start with: {sample_keys})" if sample_keys else ""
             raise ModelLoadError(
