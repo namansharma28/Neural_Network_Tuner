@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS experiments (
     original_accuracy REAL,
     optimized_accuracy REAL,
     optimized_model_path TEXT,
+    progress_pct INTEGER NOT NULL DEFAULT 0,
+    result_json TEXT,
     error_message TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     completed_at TEXT,
@@ -84,6 +86,15 @@ def _ensure_model_columns(conn: sqlite3.Connection) -> None:
     }
     for col, stmt in migrations.items():
         if col not in existing:
+            conn.execute(stmt)
+
+    exp_existing = {row[1] for row in conn.execute("PRAGMA table_info(experiments)").fetchall()}
+    exp_migrations = {
+        "progress_pct": "ALTER TABLE experiments ADD COLUMN progress_pct INTEGER NOT NULL DEFAULT 0",
+        "result_json": "ALTER TABLE experiments ADD COLUMN result_json TEXT",
+    }
+    for col, stmt in exp_migrations.items():
+        if col not in exp_existing:
             conn.execute(stmt)
 
 

@@ -9,6 +9,7 @@ from app.api.benchmarking import router as benchmarking_router
 from app.api.dashboard import router as dashboard_router
 from app.api.health import router as health_router
 from app.api.models import router as models_router
+from app.api.optimization import router as optimization_router
 from app.core.config import settings
 from app.database.connection import init_db
 
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     application.include_router(models_router, prefix=settings.API_PREFIX)
     application.include_router(analysis_router, prefix=settings.API_PREFIX)
     application.include_router(benchmarking_router, prefix=settings.API_PREFIX)
+    application.include_router(optimization_router, prefix=settings.API_PREFIX)
 
     return application
 

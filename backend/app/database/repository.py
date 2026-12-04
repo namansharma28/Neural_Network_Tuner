@@ -208,3 +208,177 @@ def delete_model_record(model_id: int, db_path: Path | None = None) -> str | Non
         file_path = row["file_path"]
         conn.execute("DELETE FROM models WHERE id = ?", (model_id,))
         return file_path
+
+
+def _serialize_experiment_row(row: Any) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "model_id": row["model_id"],
+        "model_name": row["model_name"] if "model_name" in row.keys() else None,
+        "technique": row["technique"],
+        "config": json.loads(row["config_json"]) if row["config_json"] else {},
+        "status": row["status"],
+        "progress_pct": row["progress_pct"],
+        "original_size_bytes": row["original_size_bytes"],
+        "optimized_size_bytes": row["optimized_size_bytes"],
+        "size_reduction_pct": row["size_reduction_pct"],
+        "original_latency_ms": row["original_latency_ms"],
+        "optimized_latency_ms": row["optimized_latency_ms"],
+        "original_accuracy": row["original_accuracy"],
+        "optimized_accuracy": row["optimized_accuracy"],
+        "has_artifact": bool(row["optimized_model_path"]),
+        "result": json.loads(row["result_json"]) if row["result_json"] else None,
+        "error_message": row["error_message"],
+        "created_at": row["created_at"],
+        "completed_at": row["completed_at"],
+    }
+
+
+def create_experiment_record(
+    *,
+    model_id: int,
+    technique: str,
+    config: dict[str, Any],
+    original_size_bytes: int,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Create a pending experiment record."""
+    with db_session(db_path) as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO experiments (
+                model_id, technique, config_json, status, progress_pct, original_size_bytes
+            )
+            VALUES (?, ?, ?, 'pending', 0, ?)
+            """,
+            (model_id, technique, json.dumps(config), original_size_bytes),
+        )
+        exp_id = cursor.lastrowid
+        row = conn.execute(
+            """
+            SELECT e.*, m.name AS model_name
+            FROM experiments e
+            JOIN models m ON m.id = e.model_id
+            WHERE e.id = ?
+            """,
+            (exp_id,),
+        ).fetchone()
+        return _serialize_experiment_row(row)
+
+
+def update_experiment_progress(
+    exp_id: int,
+    *,
+    status: str,
+    progress_pct: int,
+    db_path: Path | None = None,
+) -> None:
+    """Update status and progress percentage for a running experiment."""
+    with db_session(db_path) as conn:
+        conn.execute(
+            "UPDATE experiments SET status = ?, progress_pct = ? WHERE id = ?",
+            (status, progress_pct, exp_id),
+        )
+
+
+def complete_experiment_record(
+    exp_id: int,
+    *,
+    optimized_size_bytes: int,
+    size_reduction_pct: float,
+    original_latency_ms: float | None,
+    optimized_latency_ms: float | None,
+    original_accuracy: float | None,
+    optimized_accuracy: float | None,
+    optimized_model_path: str,
+    result: dict[str, Any],
+    db_path: Path | None = None,
+) -> None:
+    """Mark an experiment as completed with measured metrics."""
+    with db_session(db_path) as conn:
+        conn.execute(
+            """
+            UPDATE experiments
+            SET status = 'completed',
+                progress_pct = 100,
+                optimized_size_bytes = ?,
+                size_reduction_pct = ?,
+                original_latency_ms = ?,
+                optimized_latency_ms = ?,
+                original_accuracy = ?,
+                optimized_accuracy = ?,
+                optimized_model_path = ?,
+                result_json = ?,
+                completed_at = datetime('now')
+            WHERE id = ?
+            """,
+            (
+                optimized_size_bytes,
+                size_reduction_pct,
+                original_latency_ms,
+                optimized_latency_ms,
+                original_accuracy,
+                optimized_accuracy,
+                optimized_model_path,
+                json.dumps(result),
+                exp_id,
+            ),
+        )
+
+
+def fail_experiment_record(
+    exp_id: int,
+    error_message: str,
+    db_path: Path | None = None,
+) -> None:
+    """Mark an experiment as failed with an error message."""
+    with db_session(db_path) as conn:
+        conn.execute(
+            """
+            UPDATE experiments
+            SET status = 'failed',
+                error_message = ?,
+                completed_at = datetime('now')
+            WHERE id = ?
+            """,
+            (error_message, exp_id),
+        )
+
+
+def get_experiment_by_id(exp_id: int, db_path: Path | None = None) -> dict[str, Any] | None:
+    """Fetch a single experiment by ID."""
+    with db_session(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT e.*, m.name AS model_name
+            FROM experiments e
+            JOIN models m ON m.id = e.model_id
+            WHERE e.id = ?
+            """,
+            (exp_id,),
+        ).fetchone()
+        return _serialize_experiment_row(row) if row is not None else None
+
+
+def get_experiment_artifact_path(exp_id: int, db_path: Path | None = None) -> str | None:
+    """Internal helper to fetch the saved optimized model path."""
+    with db_session(db_path) as conn:
+        row = conn.execute(
+            "SELECT optimized_model_path FROM experiments WHERE id = ?",
+            (exp_id,),
+        ).fetchone()
+        return row["optimized_model_path"] if row is not None else None
+
+
+def list_experiments(db_path: Path | None = None) -> list[dict[str, Any]]:
+    """List all optimization experiments ordered newest first."""
+    with db_session(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT e.*, m.name AS model_name
+            FROM experiments e
+            JOIN models m ON m.id = e.model_id
+            ORDER BY e.created_at DESC, e.id DESC
+            """
+        ).fetchall()
+        return [_serialize_experiment_row(row) for row in rows]
