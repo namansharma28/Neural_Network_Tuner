@@ -76,6 +76,12 @@ SUPPORTED_ARCHITECTURES: dict[str, ArchitectureSpec] = {
         builder=lambda: tv_models.resnet34(weights=None),
         input_shape=(1, 3, 224, 224),
     ),
+    "resnet50": ArchitectureSpec(
+        key="resnet50",
+        label="ResNet-50 (ImageNet 224x224)",
+        builder=lambda: tv_models.resnet50(weights=None),
+        input_shape=(1, 3, 224, 224),
+    ),
     "mobilenet_v2": ArchitectureSpec(
         key="mobilenet_v2",
         label="MobileNetV2 (ImageNet 224x224)",
@@ -86,6 +92,12 @@ SUPPORTED_ARCHITECTURES: dict[str, ArchitectureSpec] = {
         key="efficientnet_b0",
         label="EfficientNet-B0 (ImageNet 224x224)",
         builder=lambda: tv_models.efficientnet_b0(weights=None),
+        input_shape=(1, 3, 224, 224),
+    ),
+    "vgg16": ArchitectureSpec(
+        key="vgg16",
+        label="VGG-16 (ImageNet 224x224)",
+        builder=lambda: tv_models.vgg16(weights=None),
         input_shape=(1, 3, 224, 224),
     ),
     "simple_cnn": ArchitectureSpec(
@@ -126,13 +138,15 @@ def list_supported_architectures() -> list[dict[str, Any]]:
 
 
 def _extract_state_dict(payload: Any) -> dict[str, torch.Tensor]:
-    """Normalize raw or wrapped state dictionaries."""
+    """Normalize raw or wrapped state dictionaries and strip DataParallel 'module.' prefix."""
     if isinstance(payload, dict):
         for candidate_key in ("state_dict", "model_state_dict"):
             if candidate_key in payload and isinstance(payload[candidate_key], dict):
                 payload = payload[candidate_key]
                 break
         if payload and all(isinstance(k, str) and isinstance(v, torch.Tensor) for k, v in payload.items()):
+            if all(k.startswith("module.") for k in payload.keys()):
+                return {k[len("module.") :]: v for k, v in payload.items()}
             return payload
     raise ModelLoadError(
         "File does not contain a valid PyTorch state_dict of tensors."
@@ -171,8 +185,12 @@ def load_pytorch_model(file_path: Path, architecture: str | None = None) -> Load
         except ModelLoadError:
             raise
         except Exception as exc:
+            sample_keys = ", ".join(list(state_dict.keys())[:4]) if "state_dict" in locals() else ""
+            hint = f" (uploaded keys start with: {sample_keys})" if sample_keys else ""
             raise ModelLoadError(
-                f"Failed to load state_dict into '{spec.key}': {exc}"
+                f"The uploaded state_dict does not match '{spec.key}'{hint}. "
+                "Select the architecture that matches your checkpoint, or export the model as "
+                "TorchScript (torch.jit.script / torch.jit.trace)."
             ) from exc
 
     # Try TorchScript first (safe archive format without arbitrary Python unpickling)
