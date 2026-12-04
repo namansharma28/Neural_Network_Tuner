@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# Application runtime artifacts (never commit uploaded/generated models or DBs)
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/optimized_models/*
+!backend/optimized_models/.gitkeep
+backend/reports/*
+!backend/reports/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+
+# Large datasets & model binaries
+*.pt
+*.pth
+*.onnx
+*.bin
+*.safetensors
+sample_datasets/*
+!sample_datasets/.gitkeep
+
+# Secrets & IDE
+.env
+.env.*
+!.env.example
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,43 @@
+# DEVELOPMENT ROADMAP — Neural Network Tuner
+
+## Phase 1: Foundation (Current)
+- [x] Inspect repository and document baseline (`PROJECT_CONTEXT.md`, `DEVELOPMENT_ROADMAP.md`)
+- [ ] Configure `.gitignore` and modular directory structure (`backend/`, `frontend/`, `tests/`, `docs/`, `sample_models/`, `sample_datasets/`)
+- [ ] Initialize FastAPI backend (`app/main.py`, `app/core/config.py`, `app/api/health.py`, `app/database/`)
+- [ ] Set up SQLite schema for `models` and `experiments` tables
+- [ ] Initialize React + Vite + Tailwind CSS + Lucide React + Recharts frontend
+- [ ] Build shell layout with 9-item sidebar navigation and live Dashboard connected to `/api/health` and `/api/dashboard/summary`
+- [ ] Verify backend + frontend startup and API connectivity
+- [ ] Create initial README and commit Phase 1 milestones
+
+## Phase 2: Model Management & Architecture Analysis
+- [ ] Implement safe model upload endpoint with size/extension validation and path-traversal protection
+- [ ] Implement `model_loader.py` (safe loading + sample pretrained torchvision export helper for testing)
+- [ ] Implement `model_analyzer.py` (total/trainable params, layer breakdown, disk & parameter memory size)
+- [ ] Build Models page (drag-and-drop upload, list, delete) and Model Analyzer page
+- [ ] Add unit tests for upload validation and architecture analysis
+
+## Phase 3: Performance Profiling
+- [ ] Implement `profiler.py` (CPU/GPU inference latency with warmup, throughput, peak memory, FLOPs/MACs estimation)
+- [ ] Expose profiling API endpoints
+- [ ] Build Performance Profiler UI page with layer/metric breakdown
+
+## Phase 4: Optimization Engine
+- [ ] Implement and unit-test `pruning.py` (unstructured L1/global pruning with sparsity metrics)
+- [ ] Implement and unit-test structured pruning (channel/filter pruning with real size reduction)
+- [ ] Implement and unit-test `quantization.py` (PyTorch dynamic & static PTQ)
+- [ ] Implement and unit-test `fine_tuning.py` (recovery training loop with progress tracking)
+- [ ] Implement async/background job execution and progress polling
+- [ ] Build Optimization UI page with technique-specific configuration forms
+
+## Phase 5: Evaluation, Comparison & History
+- [ ] Implement `evaluation.py` (identical-condition accuracy, size, latency, memory comparison)
+- [ ] Persist experiment configurations and before/after metrics in SQLite
+- [ ] Build Model Comparison page (tables, Recharts bar charts, percentage deltas)
+- [ ] Build Experiment History page
+
+## Phase 6: Reports & Finalization
+- [ ] Implement `report_generator.py` (PDF & CSV export)
+- [ ] Build Reports & Settings pages
+- [ ] End-to-end integration testing across upload → analyze → profile → optimize → compare → report
+- [ ] Finalize `README.md` with setup, API reference, and architecture docs
