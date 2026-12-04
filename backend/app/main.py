@@ -11,6 +11,7 @@ from app.api.experiments import router as experiments_router
 from app.api.health import router as health_router
 from app.api.models import router as models_router
 from app.api.optimization import router as optimization_router
+from app.api.reports import router as reports_router
 from app.core.config import settings
 from app.database.connection import init_db
 
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     application.include_router(benchmarking_router, prefix=settings.API_PREFIX)
     application.include_router(optimization_router, prefix=settings.API_PREFIX)
     application.include_router(experiments_router, prefix=settings.API_PREFIX)
+    application.include_router(reports_router, prefix=settings.API_PREFIX)
 
     return application
 
