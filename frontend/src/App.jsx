@@ -112,6 +112,7 @@ export default function App() {
       return (
         <OptimizationPage
           models={models}
+          experiments={experiments}
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
           onOptimizationCompleted={loadData}

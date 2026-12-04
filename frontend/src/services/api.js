@@ -111,6 +111,24 @@ export function fetchSettings() {
   return request('/settings')
 }
 
+export function fetchDatasets() {
+  return request('/datasets')
+}
+
+export async function uploadDataset(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await fetch(`${API_BASE}/datasets/upload`, {
+    method: 'POST',
+    body: formData,
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(payload.detail || `Dataset upload failed (${response.status})`)
+  }
+  return payload
+}
+
 export function uploadModel({ file, name, architecture, onProgress }) {
   return new Promise((resolve, reject) => {
     const formData = new FormData()
