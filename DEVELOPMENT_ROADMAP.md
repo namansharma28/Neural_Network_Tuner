@@ -36,8 +36,8 @@
 - [x] Build Model Comparison page (tables, Recharts bar charts, percentage deltas)
 - [x] Build Experiment History page
 
-## Phase 6: Reports & Finalization
-- [ ] Implement `report_generator.py` (PDF & CSV export)
-- [ ] Build Reports & Settings pages
-- [ ] End-to-end integration testing across upload → analyze → profile → optimize → compare → report
-- [ ] Finalize `README.md` with setup, API reference, and architecture docs
+## Phase 6: Reports & Finalization (Completed)
+- [x] Implement `report_generator.py` (PDF & CSV export)
+- [x] Build Reports & Settings pages
+- [x] End-to-end integration testing across upload → analyze → profile → optimize → compare → report
+- [x] Finalize `README.md` with setup, API reference, and architecture docs

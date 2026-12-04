@@ -19,8 +19,8 @@ export const NAV_ITEMS = [
   { id: 'optimization', label: 'Optimization', icon: Sliders, phase: null },
   { id: 'comparison', label: 'Model Comparison', icon: BarChart3, phase: null },
   { id: 'history', label: 'Experiment History', icon: History, phase: null },
-  { id: 'reports', label: 'Reports', icon: FileText, phase: 'Phase 6' },
-  { id: 'settings', label: 'Settings', icon: Settings, phase: 'Phase 6' },
+  { id: 'reports', label: 'Reports', icon: FileText, phase: null },
+  { id: 'settings', label: 'Settings', icon: Settings, phase: null },
 ]
 
 export default function DashboardLayout({ activePage, onNavigate, health, healthError, children }) {

@@ -6,8 +6,9 @@ import DashboardPage from './pages/DashboardPage'
 import HistoryPage from './pages/HistoryPage'
 import ModelsPage from './pages/ModelsPage'
 import OptimizationPage from './pages/OptimizationPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 import ProfilerPage from './pages/ProfilerPage'
+import ReportsPage from './pages/ReportsPage'
+import SettingsPage from './pages/SettingsPage'
 import {
   fetchArchitectures,
   fetchDashboardSummary,
@@ -15,19 +16,6 @@ import {
   fetchHealth,
   fetchModels,
 } from './services/api'
-
-const PAGE_META = {
-  reports: {
-    title: 'Reports',
-    phase: 'Phase 6',
-    description: 'Generate and download PDF and CSV optimization reports.',
-  },
-  settings: {
-    title: 'Settings',
-    phase: 'Phase 6',
-    description: 'Configure backend limits, profiling defaults, and storage paths.',
-  },
-}
 
 export default function App() {
   const [activePage, setActivePage] = useState('dashboard')
@@ -151,15 +139,10 @@ export default function App() {
         />
       )
     }
-
-    const meta = PAGE_META[activePage]
-    return (
-      <PlaceholderPage
-        title={meta.title}
-        phase={meta.phase}
-        description={meta.description}
-      />
-    )
+    if (activePage === 'reports') {
+      return <ReportsPage experiments={experiments} />
+    }
+    return <SettingsPage />
   }
 
   return (

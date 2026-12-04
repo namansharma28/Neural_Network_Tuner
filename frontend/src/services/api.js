@@ -95,6 +95,22 @@ export function deleteExperiment(experimentId) {
   return request(`/experiments/${experimentId}`, { method: 'DELETE' })
 }
 
+export function getExperimentCsvReportUrl(experimentId) {
+  return `${API_BASE}/reports/${experimentId}/csv`
+}
+
+export function getExperimentPdfReportUrl(experimentId) {
+  return `${API_BASE}/reports/${experimentId}/pdf`
+}
+
+export function getAllExperimentsCsvUrl() {
+  return `${API_BASE}/reports/summary/csv`
+}
+
+export function fetchSettings() {
+  return request('/settings')
+}
+
 export function uploadModel({ file, name, architecture, onProgress }) {
   return new Promise((resolve, reject) => {
     const formData = new FormData()
