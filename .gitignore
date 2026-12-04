@@ -42,9 +42,7 @@ sample_datasets/*
 !sample_datasets/.gitkeep
 
 # Secrets & IDE
-.env
-.env.*
 !.env.example
 .DS_Store
-.vscode/
 .idea/
+config.bat
