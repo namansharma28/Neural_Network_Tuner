@@ -26,6 +26,8 @@ backend/optimized_models/*
 !backend/optimized_models/.gitkeep
 backend/reports/*
 !backend/reports/.gitkeep
+backend/datasets/*
+!backend/datasets/.gitkeep
 *.db
 *.sqlite
 *.sqlite3

@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: Path = BACKEND_DIR / "uploads"
     OPTIMIZED_DIR: Path = BACKEND_DIR / "optimized_models"
     REPORTS_DIR: Path = BACKEND_DIR / "reports"
+    DATASETS_DIR: Path = BACKEND_DIR / "datasets"
     DATABASE_PATH: Path = BACKEND_DIR / "nntuner.db"
 
     MAX_UPLOAD_SIZE_MB: int = 500
@@ -33,6 +34,7 @@ class Settings(BaseSettings):
         self.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         self.OPTIMIZED_DIR.mkdir(parents=True, exist_ok=True)
         self.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        self.DATASETS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 settings = Settings()

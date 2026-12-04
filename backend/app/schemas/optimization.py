@@ -4,12 +4,19 @@ from pydantic import BaseModel, Field
 
 class OptimizationRunRequest(BaseModel):
     model_id: int
+    source_experiment_id: int | None = None
     technique: Literal[
         "unstructured_pruning",
         "structured_pruning",
         "quantization",
         "fine_tuning",
+        "chained_pipeline",
     ]
+    # Chained pipeline stage options
+    pipeline_pruning_type: Literal["unstructured_pruning", "structured_pruning", "none"] = "unstructured_pruning"
+    pipeline_fine_tune: bool = True
+    pipeline_quantize: bool = True
+
     # Pruning options
     amount: float = Field(default=0.3, gt=0.0, lt=1.0)
     pruning_method: Literal["l1_global", "l1_local", "random_local"] = "l1_global"
@@ -22,7 +29,8 @@ class OptimizationRunRequest(BaseModel):
     calibration_batches: int = Field(default=4, ge=1, le=50)
 
     # Fine-tuning options
-    dataset_source: Literal["synthetic_demo"] = "synthetic_demo"
+    dataset_source: Literal["synthetic_demo", "uploaded"] = "synthetic_demo"
+    dataset_filename: str | None = None
     epochs: int = Field(default=3, ge=1, le=50)
     learning_rate: float = Field(default=1e-3, gt=0.0, le=1.0)
     batch_size: int = Field(default=16, ge=1, le=512)

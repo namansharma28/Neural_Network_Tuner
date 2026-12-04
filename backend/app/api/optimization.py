@@ -32,6 +32,17 @@ from app.services.quantization import QuantizationError, apply_quantization
 router = APIRouter(prefix="/optimization", tags=["optimization"])
 
 
+def _resolve_dataset_path(req: OptimizationRunRequest) -> Path | None:
+    if req.dataset_source == "uploaded":
+        if not req.dataset_filename:
+            raise FineTuningError("dataset_filename is required when dataset_source is 'uploaded'.")
+        resolved = safe_resolve_path(settings.DATASETS_DIR, req.dataset_filename)
+        if not resolved.exists():
+            raise FineTuningError(f"Uploaded dataset '{req.dataset_filename}' not found.")
+        return resolved
+    return None
+
+
 def _run_optimization_job(
     exp_id: int,
     model_path: Path,
@@ -39,7 +50,7 @@ def _run_optimization_job(
     orig_size_bytes: int,
     req: OptimizationRunRequest,
 ) -> None:
-    """Execute optimization technique in background and record real before/after metrics."""
+    """Execute single or chained optimization techniques in background with live progress."""
     try:
         update_experiment_progress(exp_id, status="running", progress_pct=10)
         loaded = load_pytorch_model(model_path, architecture=arch)
@@ -59,18 +70,41 @@ def _run_optimization_job(
             )
             original_latency_ms = orig_prof["avg_latency_ms"]
 
-        update_experiment_progress(exp_id, status="running", progress_pct=30)
+        update_experiment_progress(exp_id, status="running", progress_pct=25)
         settings.ensure_directories()
-        ext = ".pt" if req.technique in {"quantization", "structured_pruning"} else ".pth"
+        ext = (
+            ".pt"
+            if req.technique in {"quantization", "structured_pruning", "chained_pipeline"}
+            else ".pth"
+        )
         save_path = safe_resolve_path(
             settings.OPTIMIZED_DIR,
             f"exp_{exp_id}_{req.technique}{ext}",
         )
 
+        dataset_path = _resolve_dataset_path(req)
         result_payload: dict[str, Any] = {}
         optimized_module = None
         orig_acc: float | None = None
         opt_acc: float | None = None
+
+        def _make_epoch_cb(base_pct: int, span_pct: int, extra: dict[str, Any] | None = None):
+            live_history: list[dict[str, Any]] = []
+
+            def _on_epoch(ep: int, total_ep: int, metrics: dict[str, Any]) -> None:
+                live_history.append(metrics)
+                pct = base_pct + int((ep / total_ep) * span_pct)
+                partial = {"history": live_history}
+                if extra:
+                    partial.update(extra)
+                update_experiment_progress(
+                    exp_id,
+                    status="running",
+                    progress_pct=min(pct, 88),
+                    result=partial,
+                )
+
+            return _on_epoch
 
         if req.technique == "unstructured_pruning":
             res = apply_unstructured_pruning(
@@ -108,25 +142,103 @@ def _run_optimization_job(
         elif req.technique == "fine_tuning":
             if not input_shape:
                 raise FineTuningError("A known input_shape is required for fine-tuning.")
-
-            def _on_epoch(ep: int, total_ep: int, _metrics: dict[str, Any]) -> None:
-                pct = 30 + int((ep / total_ep) * 55)
-                update_experiment_progress(exp_id, status="running", progress_pct=min(pct, 85))
-
             res = fine_tune_model(
                 loaded.module,
                 input_shape=input_shape,
                 dataset_source=req.dataset_source,
+                dataset_path=dataset_path,
                 epochs=req.epochs,
                 learning_rate=req.learning_rate,
                 batch_size=req.batch_size,
                 optimizer_name=req.optimizer_name,
                 save_path=save_path,
-                progress_callback=_on_epoch,
+                progress_callback=_make_epoch_cb(30, 55),
             )
             optimized_module = res.pop("model")
             opt_acc = res.get("final_val_acc")
             result_payload = res
+
+        elif req.technique == "chained_pipeline":
+            current_module = loaded.module
+            stages: list[dict[str, Any]] = []
+
+            # Stage 1: Optional Pruning
+            if req.pipeline_pruning_type == "unstructured_pruning":
+                p_res = apply_unstructured_pruning(
+                    current_module,
+                    amount=req.amount,
+                    method=req.pruning_method,
+                    target_layers=req.target_layers,
+                    save_path=None if (req.pipeline_fine_tune or req.pipeline_quantize) else save_path,
+                )
+                current_module = p_res.pop("model")
+                stages.append({"stage": "unstructured_pruning", **p_res})
+                result_payload["sparsity_pct"] = p_res["sparsity_pct"]
+                result_payload["original_total_params"] = p_res["original_total_params"]
+                result_payload["remaining_total_params"] = p_res["remaining_total_params"]
+                result_payload["original_nonzero_params"] = p_res["original_nonzero_params"]
+                result_payload["remaining_nonzero_params"] = p_res["remaining_nonzero_params"]
+            elif req.pipeline_pruning_type == "structured_pruning":
+                p_res = apply_structured_pruning(
+                    current_module,
+                    amount=req.amount,
+                    norm_order=req.norm_order,
+                    physically_compact=req.physically_compact,
+                    save_path=None if (req.pipeline_fine_tune or req.pipeline_quantize) else save_path,
+                )
+                current_module = p_res.pop("model")
+                stages.append({"stage": "structured_pruning", **p_res})
+                result_payload["sparsity_pct"] = p_res["sparsity_pct"]
+                result_payload["original_total_params"] = p_res["original_total_params"]
+                result_payload["remaining_total_params"] = p_res["remaining_total_params"]
+                result_payload["original_nonzero_params"] = p_res["original_nonzero_params"]
+                result_payload["remaining_nonzero_params"] = p_res["remaining_nonzero_params"]
+
+            update_experiment_progress(exp_id, status="running", progress_pct=45)
+
+            # Stage 2: Optional Fine-Tuning
+            if req.pipeline_fine_tune:
+                if not input_shape:
+                    raise FineTuningError("A known input_shape is required for fine-tuning.")
+                ft_res = fine_tune_model(
+                    current_module,
+                    input_shape=input_shape,
+                    dataset_source=req.dataset_source,
+                    dataset_path=dataset_path,
+                    epochs=req.epochs,
+                    learning_rate=req.learning_rate,
+                    batch_size=req.batch_size,
+                    optimizer_name=req.optimizer_name,
+                    save_path=None if req.pipeline_quantize else save_path,
+                    progress_callback=_make_epoch_cb(45, 30, {"stages": stages}),
+                )
+                current_module = ft_res.pop("model")
+                opt_acc = ft_res.get("final_val_acc")
+                stages.append({"stage": "fine_tuning", **ft_res})
+                result_payload["history"] = ft_res["history"]
+                result_payload["final_val_acc"] = ft_res["final_val_acc"]
+
+            update_experiment_progress(exp_id, status="running", progress_pct=80)
+
+            # Stage 3: Optional Quantization
+            if req.pipeline_quantize:
+                q_res = apply_quantization(
+                    current_module,
+                    mode=req.quantization_mode,
+                    input_shape=input_shape,
+                    calibration_batches=req.calibration_batches,
+                    save_path=save_path,
+                )
+                current_module = q_res.pop("model")
+                stages.append({"stage": "quantization", **q_res})
+                result_payload["original_precision"] = q_res["original_precision"]
+                result_payload["optimized_precision"] = q_res["optimized_precision"]
+
+            optimized_module = current_module
+            result_payload["stages"] = stages
+            result_payload["note"] = "Executed chained pipeline: " + " -> ".join(
+                s["stage"].replace("_", " ") for s in stages
+            )
 
         update_experiment_progress(exp_id, status="running", progress_pct=90)
         optimized_size_bytes = save_path.stat().st_size if save_path.exists() else orig_size_bytes
@@ -175,7 +287,7 @@ def start_optimization(
     req: OptimizationRunRequest,
     background_tasks: BackgroundTasks,
 ) -> ExperimentResponse:
-    """Validate target model and launch an optimization experiment in the background."""
+    """Validate target model (or source experiment) and launch optimization in the background."""
     record = get_model_by_id(req.model_id, include_analysis=False)
     internal_path = get_model_internal_path(req.model_id)
     if record is None or internal_path is None:
@@ -194,7 +306,27 @@ def start_optimization(
         )
 
     try:
-        model_path = safe_resolve_path(settings.UPLOAD_DIR, internal_path)
+        if req.source_experiment_id is not None:
+            src_exp = get_experiment_by_id(req.source_experiment_id)
+            src_artifact = get_experiment_artifact_path(req.source_experiment_id)
+            if src_exp is None or src_exp["model_id"] != req.model_id or not src_artifact:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid source_experiment_id for this model.",
+                )
+            model_path = safe_resolve_path(settings.OPTIMIZED_DIR, src_artifact)
+            if model_path.suffix.lower() != ".pth":
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "Selected source experiment produced a TorchScript/quantized .pt archive, "
+                        "which cannot be chained further. Use 'Chained Pipeline' instead or chain from a .pth experiment."
+                    ),
+                )
+            base_size_bytes = model_path.stat().st_size
+        else:
+            model_path = safe_resolve_path(settings.UPLOAD_DIR, internal_path)
+            base_size_bytes = record["file_size_bytes"]
     except SecurityValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -203,7 +335,7 @@ def start_optimization(
         model_id=req.model_id,
         technique=req.technique,
         config=req.model_dump(exclude={"model_id", "technique"}),
-        original_size_bytes=record["file_size_bytes"],
+        original_size_bytes=base_size_bytes,
     )
 
     background_tasks.add_task(
@@ -211,7 +343,7 @@ def start_optimization(
         exp["id"],
         model_path,
         arch,
-        record["file_size_bytes"],
+        base_size_bytes,
         req,
     )
     return ExperimentResponse(**exp)

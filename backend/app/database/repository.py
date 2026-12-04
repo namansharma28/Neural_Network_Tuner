@@ -271,14 +271,21 @@ def update_experiment_progress(
     *,
     status: str,
     progress_pct: int,
+    result: dict[str, Any] | None = None,
     db_path: Path | None = None,
 ) -> None:
-    """Update status and progress percentage for a running experiment."""
+    """Update status, progress percentage, and optional partial result JSON."""
     with db_session(db_path) as conn:
-        conn.execute(
-            "UPDATE experiments SET status = ?, progress_pct = ? WHERE id = ?",
-            (status, progress_pct, exp_id),
-        )
+        if result is not None:
+            conn.execute(
+                "UPDATE experiments SET status = ?, progress_pct = ?, result_json = ? WHERE id = ?",
+                (status, progress_pct, json.dumps(result), exp_id),
+            )
+        else:
+            conn.execute(
+                "UPDATE experiments SET status = ?, progress_pct = ? WHERE id = ?",
+                (status, progress_pct, exp_id),
+            )
 
 
 def complete_experiment_record(

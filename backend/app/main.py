@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.analysis import router as analysis_router
 from app.api.benchmarking import router as benchmarking_router
 from app.api.dashboard import router as dashboard_router
+from app.api.datasets import router as datasets_router
 from app.api.experiments import router as experiments_router
 from app.api.health import router as health_router
 from app.api.models import router as models_router
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     application.include_router(optimization_router, prefix=settings.API_PREFIX)
     application.include_router(experiments_router, prefix=settings.API_PREFIX)
     application.include_router(reports_router, prefix=settings.API_PREFIX)
+    application.include_router(datasets_router, prefix=settings.API_PREFIX)
 
     return application
 
