@@ -370,15 +370,46 @@ def get_experiment_artifact_path(exp_id: int, db_path: Path | None = None) -> st
         return row["optimized_model_path"] if row is not None else None
 
 
-def list_experiments(db_path: Path | None = None) -> list[dict[str, Any]]:
-    """List all optimization experiments ordered newest first."""
+def list_experiments(
+    *,
+    model_id: int | None = None,
+    status: str | None = None,
+    db_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """List optimization experiments ordered newest first, with optional filters."""
+    clauses: list[str] = []
+    params: list[Any] = []
+    if model_id is not None:
+        clauses.append("e.model_id = ?")
+        params.append(model_id)
+    if status is not None:
+        clauses.append("e.status = ?")
+        params.append(status)
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     with db_session(db_path) as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT e.*, m.name AS model_name
             FROM experiments e
             JOIN models m ON m.id = e.model_id
+            {where_sql}
             ORDER BY e.created_at DESC, e.id DESC
-            """
+            """,
+            params,
         ).fetchall()
         return [_serialize_experiment_row(row) for row in rows]
+
+
+def delete_experiment_record(exp_id: int, db_path: Path | None = None) -> tuple[bool, str | None]:
+    """Delete an experiment record and return (existed, optimized_model_path)."""
+    with db_session(db_path) as conn:
+        row = conn.execute(
+            "SELECT optimized_model_path FROM experiments WHERE id = ?",
+            (exp_id,),
+        ).fetchone()
+        if row is None:
+            return False, None
+        artifact_path = row["optimized_model_path"]
+        conn.execute("DELETE FROM experiments WHERE id = ?", (exp_id,))
+        return True, artifact_path
