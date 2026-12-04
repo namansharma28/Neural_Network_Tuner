@@ -22,13 +22,13 @@
 - [x] Expose profiling API endpoints
 - [x] Build Performance Profiler UI page with latency chart and metric breakdown
 
-## Phase 4: Optimization Engine
-- [ ] Implement and unit-test `pruning.py` (unstructured L1/global pruning with sparsity metrics)
-- [ ] Implement and unit-test structured pruning (channel/filter pruning with real size reduction)
-- [ ] Implement and unit-test `quantization.py` (PyTorch dynamic & static PTQ)
-- [ ] Implement and unit-test `fine_tuning.py` (recovery training loop with progress tracking)
-- [ ] Implement async/background job execution and progress polling
-- [ ] Build Optimization UI page with technique-specific configuration forms
+## Phase 4: Optimization Engine (Completed)
+- [x] Implement and unit-test `pruning.py` (unstructured L1/global pruning with sparsity metrics)
+- [x] Implement and unit-test structured pruning (channel/filter pruning with real size reduction)
+- [x] Implement and unit-test `quantization.py` (PyTorch dynamic & static PTQ)
+- [x] Implement and unit-test `fine_tuning.py` (recovery training loop with progress tracking)
+- [x] Implement async/background job execution and progress polling
+- [x] Build Optimization UI page with technique-specific configuration forms
 
 ## Phase 5: Evaluation, Comparison & History
 - [ ] Implement `evaluation.py` (identical-condition accuracy, size, latency, memory comparison)

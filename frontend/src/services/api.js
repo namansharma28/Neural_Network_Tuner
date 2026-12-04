@@ -68,6 +68,25 @@ export function runModelProfile(modelId, payload) {
   })
 }
 
+export function runOptimization(payload) {
+  return request('/optimization/run', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchExperiments() {
+  return request('/optimization/experiments')
+}
+
+export function fetchExperimentDetail(experimentId) {
+  return request(`/optimization/experiments/${experimentId}`)
+}
+
+export function getOptimizedDownloadUrl(experimentId) {
+  return `${API_BASE}/optimization/download/${experimentId}`
+}
+
 export function uploadModel({ file, name, architecture, onProgress }) {
   return new Promise((resolve, reject) => {
     const formData = new FormData()

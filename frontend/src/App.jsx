@@ -3,6 +3,7 @@ import DashboardLayout from './layouts/DashboardLayout'
 import AnalyzerPage from './pages/AnalyzerPage'
 import DashboardPage from './pages/DashboardPage'
 import ModelsPage from './pages/ModelsPage'
+import OptimizationPage from './pages/OptimizationPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import ProfilerPage from './pages/ProfilerPage'
 import {
@@ -13,11 +14,6 @@ import {
 } from './services/api'
 
 const PAGE_META = {
-  optimization: {
-    title: 'Optimization',
-    phase: 'Phase 4',
-    description: 'Configure and run structured pruning, unstructured pruning, quantization, and fine-tuning.',
-  },
   comparison: {
     title: 'Model Comparison',
     phase: 'Phase 5',
@@ -124,6 +120,16 @@ export default function App() {
           architectures={architectures}
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
+        />
+      )
+    }
+    if (activePage === 'optimization') {
+      return (
+        <OptimizationPage
+          models={models}
+          selectedModelId={selectedModelId}
+          onSelectModel={setSelectedModelId}
+          onOptimizationCompleted={loadData}
         />
       )
     }
