@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS models (
     non_trainable_params INTEGER,
     num_layers INTEGER,
     analysis_json TEXT,
+    profile_json TEXT,
     status TEXT NOT NULL DEFAULT 'uploaded',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -79,6 +80,7 @@ def _ensure_model_columns(conn: sqlite3.Connection) -> None:
         "non_trainable_params": "ALTER TABLE models ADD COLUMN non_trainable_params INTEGER",
         "num_layers": "ALTER TABLE models ADD COLUMN num_layers INTEGER",
         "analysis_json": "ALTER TABLE models ADD COLUMN analysis_json TEXT",
+        "profile_json": "ALTER TABLE models ADD COLUMN profile_json TEXT",
     }
     for col, stmt in migrations.items():
         if col not in existing:

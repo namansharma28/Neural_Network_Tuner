@@ -177,6 +177,28 @@ def update_model_analysis(
         return _serialize_model_row(row, include_analysis=True) if row is not None else None
 
 
+def get_model_profile(model_id: int, db_path: Path | None = None) -> dict[str, Any] | None:
+    """Fetch stored performance profile JSON for a model."""
+    with db_session(db_path) as conn:
+        row = conn.execute("SELECT profile_json FROM models WHERE id = ?", (model_id,)).fetchone()
+        if row is None or not row["profile_json"]:
+            return None
+        return json.loads(row["profile_json"])
+
+
+def save_model_profile(
+    model_id: int,
+    profile: dict[str, Any],
+    db_path: Path | None = None,
+) -> None:
+    """Persist performance profile JSON for a model."""
+    with db_session(db_path) as conn:
+        conn.execute(
+            "UPDATE models SET profile_json = ? WHERE id = ?",
+            (json.dumps(profile), model_id),
+        )
+
+
 def delete_model_record(model_id: int, db_path: Path | None = None) -> str | None:
     """Delete a model record and return its internal file_path for cleanup."""
     with db_session(db_path) as conn:
