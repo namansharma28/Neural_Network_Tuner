@@ -17,6 +17,8 @@ from app.core.config import settings
 from app.database.connection import init_db
 
 
+import utils.transport
+import utils.session
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Initialize storage directories and SQLite database on startup."""
