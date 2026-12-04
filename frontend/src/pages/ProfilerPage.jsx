@@ -19,10 +19,12 @@ function formatLargeNumber(num) {
   return num.toLocaleString()
 }
 
-export default function ProfilerPage({ models, selectedModelId, onSelectModel }) {
+export default function ProfilerPage({ models, architectures = [], selectedModelId, onSelectModel }) {
   const activeId = selectedModelId || models[0]?.id || null
   const activeModel = models.find((m) => m.id === activeId) || null
   const isRawStateDict = activeModel?.architecture === 'state_dict (unspecified)'
+  const isTorchScript = activeModel?.architecture === 'torchscript'
+  const archSpec = architectures.find((a) => a.key === activeModel?.architecture) || null
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState(false)
@@ -47,13 +49,20 @@ export default function ProfilerPage({ models, selectedModelId, onSelectModel })
       .then((res) => {
         if (!cancelled) {
           setProfile(res)
-          if (res.input_shape) {
+          if (res?.input_shape) {
             setInputShapeText(res.input_shape.join(', '))
+          } else if (archSpec?.input_shape) {
+            setInputShapeText(archSpec.input_shape.join(', '))
+          } else {
+            setInputShapeText('')
           }
         }
       })
       .catch(() => {
-        if (!cancelled) setProfile(null)
+        if (!cancelled) {
+          setProfile(null)
+          setInputShapeText(archSpec?.input_shape ? archSpec.input_shape.join(', ') : '')
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -147,13 +156,13 @@ export default function ProfilerPage({ models, selectedModelId, onSelectModel })
 
           <div>
             <label className="block text-xs font-medium text-slate-400">
-              Input Shape (optional)
+              {isTorchScript ? 'Input Shape (required)' : 'Input Shape (optional)'}
             </label>
             <input
               type="text"
               value={inputShapeText}
               onChange={(e) => setInputShapeText(e.target.value)}
-              placeholder="e.g. 1, 3, 224, 224"
+              placeholder={isTorchScript ? 'e.g. 1, 1, 28, 28' : 'e.g. 1, 3, 224, 224'}
               className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
             />
           </div>

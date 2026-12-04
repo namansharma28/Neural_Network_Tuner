@@ -121,6 +121,7 @@ export default function App() {
       return (
         <ProfilerPage
           models={models}
+          architectures={architectures}
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
         />
