@@ -4,8 +4,10 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.analysis import router as analysis_router
 from app.api.dashboard import router as dashboard_router
 from app.api.health import router as health_router
+from app.api.models import router as models_router
 from app.core.config import settings
 from app.database.connection import init_db
 
@@ -36,6 +38,8 @@ def create_app() -> FastAPI:
 
     application.include_router(health_router, prefix=settings.API_PREFIX)
     application.include_router(dashboard_router, prefix=settings.API_PREFIX)
+    application.include_router(models_router, prefix=settings.API_PREFIX)
+    application.include_router(analysis_router, prefix=settings.API_PREFIX)
 
     return application
 

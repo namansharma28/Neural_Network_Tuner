@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS models (
     architecture TEXT,
     total_params INTEGER,
     trainable_params INTEGER,
+    non_trainable_params INTEGER,
+    num_layers INTEGER,
+    analysis_json TEXT,
     status TEXT NOT NULL DEFAULT 'uploaded',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -69,7 +72,21 @@ def db_session(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _ensure_model_columns(conn: sqlite3.Connection) -> None:
+    """Apply additive schema migrations for existing SQLite databases."""
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(models)").fetchall()}
+    migrations = {
+        "non_trainable_params": "ALTER TABLE models ADD COLUMN non_trainable_params INTEGER",
+        "num_layers": "ALTER TABLE models ADD COLUMN num_layers INTEGER",
+        "analysis_json": "ALTER TABLE models ADD COLUMN analysis_json TEXT",
+    }
+    for col, stmt in migrations.items():
+        if col not in existing:
+            conn.execute(stmt)
+
+
 def init_db(db_path: Path | None = None) -> None:
     """Initialize SQLite tables and indexes if they do not exist."""
     with db_session(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        _ensure_model_columns(conn)
