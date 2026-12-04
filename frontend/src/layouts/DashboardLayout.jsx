@@ -12,9 +12,9 @@ import {
 } from 'lucide-react'
 
 export const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, phase: 'Phase 1' },
-  { id: 'models', label: 'Models', icon: Layers, phase: 'Phase 2' },
-  { id: 'analyzer', label: 'Model Analyzer', icon: Cpu, phase: 'Phase 2' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, phase: null },
+  { id: 'models', label: 'Models', icon: Layers, phase: null },
+  { id: 'analyzer', label: 'Model Analyzer', icon: Cpu, phase: null },
   { id: 'profiler', label: 'Performance Profiler', icon: Gauge, phase: 'Phase 3' },
   { id: 'optimization', label: 'Optimization', icon: Sliders, phase: 'Phase 4' },
   { id: 'comparison', label: 'Model Comparison', icon: BarChart3, phase: 'Phase 5' },
@@ -60,7 +60,7 @@ export default function DashboardLayout({ activePage, onNavigate, health, health
                   <Icon className="h-4 w-4 shrink-0" />
                   {item.label}
                 </span>
-                {item.id !== 'dashboard' && (
+                {item.phase && (
                   <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
                     {item.phase}
                   </span>

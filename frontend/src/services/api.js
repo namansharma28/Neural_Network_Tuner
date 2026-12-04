@@ -10,8 +10,17 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    const detail = await response.text()
-    throw new Error(detail || `Request failed with status ${response.status}`)
+    let message = `Request failed with status ${response.status}`
+    try {
+      const payload = await response.json()
+      if (payload?.detail) {
+        message = payload.detail
+      }
+    } catch {
+      const text = await response.text()
+      if (text) message = text
+    }
+    throw new Error(message)
   }
 
   return response.json()
@@ -23,4 +32,64 @@ export function fetchHealth() {
 
 export function fetchDashboardSummary() {
   return request('/dashboard/summary')
+}
+
+export function fetchArchitectures() {
+  return request('/models/architectures')
+}
+
+export function fetchModels() {
+  return request('/models')
+}
+
+export function fetchModelDetail(modelId) {
+  return request(`/models/${modelId}`)
+}
+
+export function reanalyzeModel(modelId, architecture) {
+  return request(`/analysis/${modelId}`, {
+    method: 'POST',
+    body: JSON.stringify({ architecture: architecture || null }),
+  })
+}
+
+export function deleteModel(modelId) {
+  return request(`/models/${modelId}`, { method: 'DELETE' })
+}
+
+export function uploadModel({ file, name, architecture, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (name) formData.append('name', name)
+    if (architecture) formData.append('architecture', architecture)
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${API_BASE}/models/upload`)
+
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.round((event.loaded / event.total) * 100))
+      }
+    })
+
+    xhr.addEventListener('load', () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || '{}')
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(parsed)
+        } else {
+          reject(new Error(parsed.detail || `Upload failed (${xhr.status})`))
+        }
+      } catch {
+        reject(new Error(`Upload failed (${xhr.status})`))
+      }
+    })
+
+    xhr.addEventListener('error', () => {
+      reject(new Error('Network error while uploading model.'))
+    })
+
+    xhr.send(formData)
+  })
 }

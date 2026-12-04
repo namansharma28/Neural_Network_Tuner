@@ -10,12 +10,12 @@
 - [x] Verify backend + frontend startup and API connectivity
 - [x] Create initial README and commit Phase 1 milestones
 
-## Phase 2: Model Management & Architecture Analysis
-- [ ] Implement safe model upload endpoint with size/extension validation and path-traversal protection
-- [ ] Implement `model_loader.py` (safe loading + sample pretrained torchvision export helper for testing)
-- [ ] Implement `model_analyzer.py` (total/trainable params, layer breakdown, disk & parameter memory size)
-- [ ] Build Models page (drag-and-drop upload, list, delete) and Model Analyzer page
-- [ ] Add unit tests for upload validation and architecture analysis
+## Phase 2: Model Management & Architecture Analysis (Completed)
+- [x] Implement safe model upload endpoint with size/extension validation and path-traversal protection
+- [x] Implement `model_loader.py` (safe loading + supported architectures for state_dict loading)
+- [x] Implement `model_analyzer.py` (total/trainable params, layer breakdown, disk & parameter memory size)
+- [x] Build Models page (drag-and-drop upload, list, delete) and Model Analyzer page
+- [x] Add unit tests for upload validation and architecture analysis
 
 ## Phase 3: Performance Profiling
 - [ ] Implement `profiler.py` (CPU/GPU inference latency with warmup, throughput, peak memory, FLOPs/MACs estimation)

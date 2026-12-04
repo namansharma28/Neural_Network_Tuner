@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import DashboardLayout from './layouts/DashboardLayout'
+import AnalyzerPage from './pages/AnalyzerPage'
 import DashboardPage from './pages/DashboardPage'
+import ModelsPage from './pages/ModelsPage'
 import PlaceholderPage from './pages/PlaceholderPage'
-import { fetchDashboardSummary, fetchHealth } from './services/api'
+import {
+  fetchArchitectures,
+  fetchDashboardSummary,
+  fetchHealth,
+  fetchModels,
+} from './services/api'
 
 const PAGE_META = {
-  models: {
-    title: 'Models',
-    phase: 'Phase 2',
-    description: 'Upload, validate, and manage trained PyTorch neural network models.',
-  },
-  analyzer: {
-    title: 'Model Analyzer',
-    phase: 'Phase 2',
-    description: 'Inspect layer-wise architecture, parameter counts, and model size.',
-  },
   profiler: {
     title: 'Performance Profiler',
     phase: 'Phase 3',
@@ -52,6 +49,9 @@ export default function App() {
   const [health, setHealth] = useState(null)
   const [healthError, setHealthError] = useState(null)
   const [summary, setSummary] = useState(null)
+  const [models, setModels] = useState([])
+  const [architectures, setArchitectures] = useState([])
+  const [selectedModelId, setSelectedModelId] = useState(null)
   const [loading, setLoading] = useState(false)
   const [summaryError, setSummaryError] = useState(null)
 
@@ -61,12 +61,16 @@ export default function App() {
     setSummaryError(null)
 
     try {
-      const [healthData, summaryData] = await Promise.all([
+      const [healthData, summaryData, modelList, archList] = await Promise.all([
         fetchHealth(),
         fetchDashboardSummary(),
+        fetchModels(),
+        fetchArchitectures(),
       ])
       setHealth(healthData)
       setSummary(summaryData)
+      setModels(modelList)
+      setArchitectures(archList)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error'
       setHealthError(message)
@@ -80,7 +84,53 @@ export default function App() {
     loadData()
   }, [loadData])
 
-  const meta = PAGE_META[activePage]
+  const handleInspectModel = (modelId) => {
+    setSelectedModelId(modelId)
+    setActivePage('analyzer')
+  }
+
+  const renderPage = () => {
+    if (activePage === 'dashboard') {
+      return (
+        <DashboardPage
+          summary={summary}
+          loading={loading}
+          error={summaryError}
+          onRefresh={loadData}
+        />
+      )
+    }
+    if (activePage === 'models') {
+      return (
+        <ModelsPage
+          models={models}
+          architectures={architectures}
+          onModelsChanged={loadData}
+          onInspectModel={handleInspectModel}
+        />
+      )
+    }
+    if (activePage === 'analyzer') {
+      return (
+        <AnalyzerPage
+          models={models}
+          architectures={architectures}
+          selectedModelId={selectedModelId}
+          onSelectModel={setSelectedModelId}
+          onModelsChanged={loadData}
+        />
+      )
+    }
+
+    const meta = PAGE_META[activePage]
+    return (
+      <PlaceholderPage
+        title={meta.title}
+        phase={meta.phase}
+        description={meta.description}
+      />
+    )
+  }
 
   return (
     <DashboardLayout
@@ -89,20 +139,7 @@ export default function App() {
       health={health}
       healthError={healthError}
     >
-      {activePage === 'dashboard' ? (
-        <DashboardPage
-          summary={summary}
-          loading={loading}
-          error={summaryError}
-          onRefresh={loadData}
-        />
-      ) : (
-        <PlaceholderPage
-          title={meta.title}
-          phase={meta.phase}
-          description={meta.description}
-        />
-      )}
+      {renderPage()}
     </DashboardLayout>
   )
 }
