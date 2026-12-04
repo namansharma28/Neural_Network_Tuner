@@ -57,6 +57,17 @@ export function deleteModel(modelId) {
   return request(`/models/${modelId}`, { method: 'DELETE' })
 }
 
+export function fetchModelProfile(modelId) {
+  return request(`/benchmarking/${modelId}`)
+}
+
+export function runModelProfile(modelId, payload) {
+  return request(`/benchmarking/${modelId}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
 export function uploadModel({ file, name, architecture, onProgress }) {
   return new Promise((resolve, reject) => {
     const formData = new FormData()

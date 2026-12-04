@@ -4,6 +4,7 @@ import AnalyzerPage from './pages/AnalyzerPage'
 import DashboardPage from './pages/DashboardPage'
 import ModelsPage from './pages/ModelsPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import ProfilerPage from './pages/ProfilerPage'
 import {
   fetchArchitectures,
   fetchDashboardSummary,
@@ -12,11 +13,6 @@ import {
 } from './services/api'
 
 const PAGE_META = {
-  profiler: {
-    title: 'Performance Profiler',
-    phase: 'Phase 3',
-    description: 'Measure inference latency, memory consumption, and FLOPs/MACs.',
-  },
   optimization: {
     title: 'Optimization',
     phase: 'Phase 4',
@@ -118,6 +114,15 @@ export default function App() {
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
           onModelsChanged={loadData}
+        />
+      )
+    }
+    if (activePage === 'profiler') {
+      return (
+        <ProfilerPage
+          models={models}
+          selectedModelId={selectedModelId}
+          onSelectModel={setSelectedModelId}
         />
       )
     }

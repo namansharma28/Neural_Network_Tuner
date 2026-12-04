@@ -15,7 +15,7 @@ export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, phase: null },
   { id: 'models', label: 'Models', icon: Layers, phase: null },
   { id: 'analyzer', label: 'Model Analyzer', icon: Cpu, phase: null },
-  { id: 'profiler', label: 'Performance Profiler', icon: Gauge, phase: 'Phase 3' },
+  { id: 'profiler', label: 'Performance Profiler', icon: Gauge, phase: null },
   { id: 'optimization', label: 'Optimization', icon: Sliders, phase: 'Phase 4' },
   { id: 'comparison', label: 'Model Comparison', icon: BarChart3, phase: 'Phase 5' },
   { id: 'history', label: 'Experiment History', icon: History, phase: 'Phase 5' },

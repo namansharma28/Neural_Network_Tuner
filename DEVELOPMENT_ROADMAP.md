@@ -17,10 +17,10 @@
 - [x] Build Models page (drag-and-drop upload, list, delete) and Model Analyzer page
 - [x] Add unit tests for upload validation and architecture analysis
 
-## Phase 3: Performance Profiling
-- [ ] Implement `profiler.py` (CPU/GPU inference latency with warmup, throughput, peak memory, FLOPs/MACs estimation)
-- [ ] Expose profiling API endpoints
-- [ ] Build Performance Profiler UI page with layer/metric breakdown
+## Phase 3: Performance Profiling (Completed)
+- [x] Implement `profiler.py` (CPU/GPU inference latency with warmup, throughput, peak memory, FLOPs/MACs estimation)
+- [x] Expose profiling API endpoints
+- [x] Build Performance Profiler UI page with latency chart and metric breakdown
 
 ## Phase 4: Optimization Engine
 - [ ] Implement and unit-test `pruning.py` (unstructured L1/global pruning with sparsity metrics)
