@@ -30,11 +30,11 @@
 - [x] Implement async/background job execution and progress polling
 - [x] Build Optimization UI page with technique-specific configuration forms
 
-## Phase 5: Evaluation, Comparison & History
-- [ ] Implement `evaluation.py` (identical-condition accuracy, size, latency, memory comparison)
-- [ ] Persist experiment configurations and before/after metrics in SQLite
-- [ ] Build Model Comparison page (tables, Recharts bar charts, percentage deltas)
-- [ ] Build Experiment History page
+## Phase 5: Evaluation, Comparison & History (Completed)
+- [x] Implement `evaluation.py` (identical-condition accuracy, size, latency, memory comparison)
+- [x] Persist experiment configurations and before/after metrics in SQLite
+- [x] Build Model Comparison page (tables, Recharts bar charts, percentage deltas)
+- [x] Build Experiment History page
 
 ## Phase 6: Reports & Finalization
 - [ ] Implement `report_generator.py` (PDF & CSV export)

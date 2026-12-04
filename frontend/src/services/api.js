@@ -87,6 +87,14 @@ export function getOptimizedDownloadUrl(experimentId) {
   return `${API_BASE}/optimization/download/${experimentId}`
 }
 
+export function fetchExperimentComparison(experimentId) {
+  return request(`/experiments/${experimentId}/compare`)
+}
+
+export function deleteExperiment(experimentId) {
+  return request(`/experiments/${experimentId}`, { method: 'DELETE' })
+}
+
 export function uploadModel({ file, name, architecture, onProgress }) {
   return new Promise((resolve, reject) => {
     const formData = new FormData()

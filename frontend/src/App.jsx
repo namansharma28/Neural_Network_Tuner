@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import DashboardLayout from './layouts/DashboardLayout'
 import AnalyzerPage from './pages/AnalyzerPage'
+import ComparisonPage from './pages/ComparisonPage'
 import DashboardPage from './pages/DashboardPage'
+import HistoryPage from './pages/HistoryPage'
 import ModelsPage from './pages/ModelsPage'
 import OptimizationPage from './pages/OptimizationPage'
 import PlaceholderPage from './pages/PlaceholderPage'
@@ -9,21 +11,12 @@ import ProfilerPage from './pages/ProfilerPage'
 import {
   fetchArchitectures,
   fetchDashboardSummary,
+  fetchExperiments,
   fetchHealth,
   fetchModels,
 } from './services/api'
 
 const PAGE_META = {
-  comparison: {
-    title: 'Model Comparison',
-    phase: 'Phase 5',
-    description: 'Compare original vs. optimized models across accuracy, size, and latency.',
-  },
-  history: {
-    title: 'Experiment History',
-    phase: 'Phase 5',
-    description: 'Review past optimization runs, parameters, and outcomes.',
-  },
   reports: {
     title: 'Reports',
     phase: 'Phase 6',
@@ -42,8 +35,10 @@ export default function App() {
   const [healthError, setHealthError] = useState(null)
   const [summary, setSummary] = useState(null)
   const [models, setModels] = useState([])
+  const [experiments, setExperiments] = useState([])
   const [architectures, setArchitectures] = useState([])
   const [selectedModelId, setSelectedModelId] = useState(null)
+  const [selectedExperimentId, setSelectedExperimentId] = useState(null)
   const [loading, setLoading] = useState(false)
   const [summaryError, setSummaryError] = useState(null)
 
@@ -53,16 +48,18 @@ export default function App() {
     setSummaryError(null)
 
     try {
-      const [healthData, summaryData, modelList, archList] = await Promise.all([
+      const [healthData, summaryData, modelList, archList, expList] = await Promise.all([
         fetchHealth(),
         fetchDashboardSummary(),
         fetchModels(),
         fetchArchitectures(),
+        fetchExperiments(),
       ])
       setHealth(healthData)
       setSummary(summaryData)
       setModels(modelList)
       setArchitectures(archList)
+      setExperiments(expList)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error'
       setHealthError(message)
@@ -130,6 +127,27 @@ export default function App() {
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
           onOptimizationCompleted={loadData}
+        />
+      )
+    }
+    if (activePage === 'comparison') {
+      return (
+        <ComparisonPage
+          experiments={experiments}
+          selectedExperimentId={selectedExperimentId}
+          onSelectExperiment={setSelectedExperimentId}
+        />
+      )
+    }
+    if (activePage === 'history') {
+      return (
+        <HistoryPage
+          experiments={experiments}
+          onViewComparison={(expId) => {
+            setSelectedExperimentId(expId)
+            setActivePage('comparison')
+          }}
+          onExperimentsChanged={loadData}
         />
       )
     }
