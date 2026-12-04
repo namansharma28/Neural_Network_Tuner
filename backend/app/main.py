@@ -1,0 +1,43 @@
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.dashboard import router as dashboard_router
+from app.api.health import router as health_router
+from app.core.config import settings
+from app.database.connection import init_db
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Initialize storage directories and SQLite database on startup."""
+    settings.ensure_directories()
+    init_db()
+    yield
+
+
+def create_app() -> FastAPI:
+    """Construct and configure the FastAPI application."""
+    application = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        lifespan=lifespan,
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    application.include_router(health_router, prefix=settings.API_PREFIX)
+    application.include_router(dashboard_router, prefix=settings.API_PREFIX)
+
+    return application
+
+
+app = create_app()
